@@ -1,0 +1,42 @@
+{
+  "train_lines": 800,
+  "lines_per_test_set": 300,
+  "same_phrases": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "per_label": {
+      "DESCRIPTION": {
+        "p": 1.0,
+        "r": 1.0,
+        "f": 1.0
+      },
+      "REFERENCE": {
+        "p": 1.0,
+        "r": 1.0,
+        "f": 1.0
+      }
+    },
+    "both_fields_exact_model": 1.0,
+    "both_fields_exact_rules": 0.433
+  },
+  "unseen_phrases": {
+    "precision": 0.953,
+    "recall": 0.948,
+    "f1": 0.951,
+    "per_label": {
+      "DESCRIPTION": {
+        "p": 0.94,
+        "r": 0.961,
+        "f": 0.951
+      },
+      "REFERENCE": {
+        "p": 0.969,
+        "r": 0.933,
+        "f": 0.951
+      }
+    },
+    "both_fields_exact_model": 0.913,
+    "both_fields_exact_rules": 0.457
+  }
+}

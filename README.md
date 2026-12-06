@@ -1,93 +1,49 @@
 # ML.Data
 
-![Project Banner](https://socialify.git.ci/fepaziani/ML.Data/image?custom_description=This+project+trains+a+custom+NER+model+using+spaCy+in+Portuguese+to+extract+specific+entities+%28REF1+and+REF2%29+from+structured+text+data.+&description=1&language=1&name=1&owner=1&pattern=Solid&stargazers=1&theme=Dark)
+Pulls the item description and the reference out of invoice lines that an accounting system exported as one messy cell.
 
-
-## 📌 Overview
-
-ML.Data is a machine learning project that extracts relevant data from invoices. One specific column in an Excel file contains a mix of useful and irrelevant data. Since the relevant data appears in various formats, a custom ML model was trained to identify and extract only the desired information from each cell.
-
-## 🚀 Features
-
-- Trains a Named Entity Recognition (NER) model using **spaCy**.
-- Extracts specific entities (REF1 and REF2) from structured text data.
-- Handles diverse data formats within a single column of an Excel file.
-- Supports **Portuguese language processing**.
-
-## 🛠 Tech Stack
-
-- **Machine Learning**: Python, spaCy
-- **Data Handling**: Pandas, OpenPyXL
-- **Model Training**: Custom NER with supervised learning
-- **File Formats**: Excel (XLSX, CSV)
-
-## 📂 Project Structure
-
-```
-ML.Data-main/
-│-- code/                 # Source code
-│-- README.md             # Project documentation
-│-- .gitignore            # Git ignore file
-|-- requirements.txt      # Required Modules to Run the Program
+```text
+ 2004 2    Locação de andaime para pintura    27 101.031        da fachada      1114,11 1114,11  VILA NOVA - JAN/2022
 ```
 
-## 🚀 Getting Started
+| description | reference |
+|---|---|
+| Locação de andaime para pintura da fachada | VILA NOVA - JAN/2022 |
 
-### 1️⃣ Install Dependencies
+I built the first version at Alvarez & Marsal, on a financial dispute where thousands of these lines had to be read. That model was trained on client data, so this repository rebuilds it on synthetic lines ([`mldata/synth.py`](mldata/synth.py)) that copy the problems the real exports had: codes and amounts between the words, descriptions wrapped around the numeric columns, references glued to the description or placed before it, lines in upper case, and OCR errors such as `0` for `o`.
+
+## Results
+
+Trained on 800 synthetic lines and tested on two sets of 300. The second set only uses descriptions and branch names the model never saw in training.
+
+| Test set | Precision | Recall | F1 | Both fields exactly right, model | Both fields exactly right, rules |
+|---|---|---|---|---|---|
+| Same phrases as training | 1.00 | 1.00 | 1.00 | 100% | 43.3% |
+| Unseen phrases | 0.95 | 0.95 | 0.95 | 91.3% | 45.7% |
+
+The rules column is the baseline in [`mldata/baseline.py`](mldata/baseline.py): split on runs of spaces, drop the numbers, take the first chunk as the description and the last as the reference. It is what most people write first, and it breaks whenever the reference is glued to the description or comes first. [`metrics.json`](metrics.json) holds the full output of the last run; the seed is fixed, so `python train.py` reproduces it.
+
+Synthetic lines are tidier than real ones, so read these numbers as a test of the method, not as production accuracy.
+
+Where the model still slips: on upper-case lines where the reference follows the description with a single space, it sometimes puts the boundary a few words early.
+
+```text
+ASSINATURA MENSAL DE INTERNET DA | BASE OPERACIONAL NF 78669 ACME-OPS-2022
+```
+
+## Run it
 
 ```bash
 pip install -r requirements.txt
+python train.py                                   # trains, evaluates, writes model/ and metrics.json
+python extract.py lines.xlsx --column A --output cleaned.xlsx
+pytest
 ```
 
-### 2️⃣ Train the Model
+`extract.py` reads Excel or CSV and adds a `description` and a `reference` column next to the original one.
 
-```bash
-python train_model.py
-```
+## How it works
 
-### 3️⃣ Extract Data
-
-```bash
-python extract_data.py input.xlsx
-```
-
-## 📌 Example
-
-### 📝 Input (Dirty Cell)
-
-```
-2003           1    Payment referring to electricity bill for Branch SANTA         0027           301049                            470.13                  470.13                          LUZIA - OUT/2022
-```
-
-### ✅ Output (Cleaned Version)
-
-```
-Payment referring to electricity bill for Branch SANTA LUZIA - OUT/2022
-```
-
-This extraction occurs by determining which characters are useful and filtering out the rest. The training data defines the positions of relevant information, as shown below:
-
-```python
-TRAIN_DATA = [("2003           1    Payment referring to electricity bill for Branch SANTA         0027           301049                            470.13                  470.13                          LUZIA - OUT/2022", {
-    'entities': [(20, 82, 'REF1'), (196, 214, 'REF2')]
-})]
-```
-
-## 🤝 Contributing
-
-Contributions are welcome! Feel free to open an issue or submit a pull request.
-
-## 📜 License
-
-This project is licensed under the MIT License.
-
-## 📊 Project Stats
-
-![GitHub Repo stars](https://img.shields.io/github/stars/fepaziani/ML.Data?style=social)
-![GitHub forks](https://img.shields.io/github/forks/fepaziani/ML.Data?style=social)
-![GitHub issues](https://img.shields.io/github/issues/fepaziani/ML.Data)
-![GitHub last commit](https://img.shields.io/github/last-commit/fepaziani/ML.Data)
-
----
-
-*Developed by fepaziani*
+- A blank Portuguese spaCy pipeline with one NER component and two labels, `DESCRIPTION` and `REFERENCE`.
+- A description split around the numeric columns comes out as two `DESCRIPTION` spans; `extract.py` joins them.
+- The generator keeps the last four descriptions and three branch names out of training, which is what the "unseen phrases" set tests.
