@@ -10,7 +10,7 @@ Pulls the item description and the reference out of invoice lines that an accoun
 |---|---|
 | Locação de andaime para pintura da fachada | VILA NOVA - JAN/2022 |
 
-I built the first version at Alvarez & Marsal, on a financial dispute where these lines had to be read in bulk. That model was trained on client data, so this repository rebuilds it on synthetic lines ([`mldata/synth.py`](mldata/synth.py)) that copy the problems the real exports had: codes and amounts between the words, descriptions wrapped around the numeric columns, references glued to the description or placed before it, lines in upper case, and OCR errors such as `0` for `o`.
+I built the first version at a consulting firm, on a financial dispute where these lines had to be read in bulk. That model was trained on client data, so this repository rebuilds it on synthetic lines ([`mldata/synth.py`](mldata/synth.py)) that copy the problems the real exports had: codes and amounts between the words, descriptions wrapped around the numeric columns, references glued to the description or placed before it, lines in upper case, and OCR errors such as `0` for `o`.
 
 ## Results
 
